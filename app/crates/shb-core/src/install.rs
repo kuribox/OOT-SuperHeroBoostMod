@@ -44,8 +44,16 @@ pub struct InstallResult {
 }
 
 pub fn install(req: &InstallRequest) -> Result<InstallResult> {
-    let s = &req.settings;
     let mods = find::find_mods_dir(&req.emu).ok_or_else(|| Error::NoModsDir(req.emu.clone()))?;
+    install_into(&mods, req, &req.emu)
+}
+
+/// The install into a given mods folder (`mods/<name>` is written): the emulator's `load/<title id>`, or a Longshot
+/// launcher profile's `mods/` ([`crate::launcher`]), which reads the same layout. `root` is the folder the game's own
+/// files may be looked for in (the GameCube diagram's atlas).
+pub fn install_into(mods: &Path, req: &InstallRequest, root: &Path) -> Result<InstallResult> {
+    let s = &req.settings;
+    let mods = mods.to_path_buf();
     let pay = req.payload.join("standalone");
     if !pay.join("subsdk9").is_file() {
         return Err(Error::PayloadMissing(pay.join("subsdk9")));
@@ -82,7 +90,7 @@ pub fn install(req: &InstallRequest) -> Result<InstallResult> {
         &romfs,
         s,
         &req.payload,
-        &req.emu,
+        root,
         crate::romfs::Variant::Emulator,
     )?;
     if s.bm_layout == crate::settings::BmLayout::Gamecube

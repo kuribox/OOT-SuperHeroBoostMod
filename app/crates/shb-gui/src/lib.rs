@@ -111,16 +111,23 @@ impl Page {
     }
 }
 
-/// Where the mod goes: the emulator's mod folder, a recompiled game, or a Rekarina install.
+/// Where the mod goes: the emulator's mod folder, a recompiled game, a Rekarina install, or a profile of the Longshot
+/// launcher (v2 and the nightlies: the mod goes in the profile's `mods/` and the launcher builds it in).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Target {
     Emulator,
     Recomp,
     Rekarina,
+    Launcher,
 }
 
 impl Target {
-    const ALL: [Target; 3] = [Target::Emulator, Target::Recomp, Target::Rekarina];
+    const ALL: [Target; 4] = [
+        Target::Emulator,
+        Target::Launcher,
+        Target::Recomp,
+        Target::Rekarina,
+    ];
 
     /// Where this target's folder sits in `App::paths`.
     fn slot(self) -> usize {
@@ -128,6 +135,7 @@ impl Target {
             Target::Emulator => 0,
             Target::Recomp => 1,
             Target::Rekarina => 2,
+            Target::Launcher => 3,
         }
     }
 
@@ -136,6 +144,7 @@ impl Target {
             Target::Emulator => "target_emu",
             Target::Recomp => "target_recomp",
             Target::Rekarina => "target_rekarina",
+            Target::Launcher => "target_launcher",
         }
     }
 
@@ -144,6 +153,7 @@ impl Target {
             Target::Emulator => "emu_hint",
             Target::Recomp => "recomp_hint",
             Target::Rekarina => "rekarina_hint",
+            Target::Launcher => "launcher_hint",
         }
     }
 }
@@ -161,6 +171,8 @@ enum Problem {
     Rekarina,
     /// A Rekarina install without its `setup/<version>/` (its own compiler).
     Setup,
+    /// Not a Longshot launcher profile: no `profile.json`, nor a data folder with profiles.
+    Launcher,
 }
 
 impl Problem {
@@ -171,6 +183,7 @@ impl Problem {
             Problem::Builder => "e_path_builder",
             Problem::Rekarina => "rekarina_missing",
             Problem::Setup => "rekarina_setup_missing",
+            Problem::Launcher => "launcher_missing",
         }
     }
 }
@@ -208,6 +221,7 @@ fn inspect_paths(target: Target, emu: &str, builder: &str) -> PathStatus {
             Target::Emulator => Problem::Emulator,
             Target::Recomp => Problem::Game,
             Target::Rekarina => Problem::Rekarina,
+            Target::Launcher => Problem::Launcher,
         })
     } else {
         match target {
@@ -216,6 +230,10 @@ fn inspect_paths(target: Target, emu: &str, builder: &str) -> PathStatus {
                 .filter(|_| shb_core::game::find(&path).is_some())
                 .ok_or(Problem::Game),
             Target::Rekarina => rekarina_launcher(&path),
+            // What Play opens: the launcher, when it is installed where its installer puts it, else the profile.
+            Target::Launcher => shb_core::launcher::find(&path)
+                .map(|p| shb_core::launcher::launcher_exe().unwrap_or(p.dir))
+                .ok_or(Problem::Launcher),
         }
     };
     // The builder field only applies to a recompiled game (Rekarina brings its own toolchain).
@@ -235,12 +253,26 @@ fn inspect_paths(target: Target, emu: &str, builder: &str) -> PathStatus {
         Target::Rekarina => shb_core::rekarina::find(&path)
             .map(|rk| shb_core::rekarina::is_built(&rk))
             .unwrap_or(false),
+        Target::Launcher => shb_core::launcher::find(&path)
+            .map(|p| shb_core::launcher::is_installed(&p))
+            .unwrap_or(false),
     };
     PathStatus {
         valid,
         builder: builder_ok,
         installed,
         pending: false,
+    }
+}
+
+/// The folder a target starts with when none was chosen: the Longshot launcher's own profile, found where the launcher
+/// keeps its data; the others have no place to guess.
+fn default_folder(target: Target) -> String {
+    match target {
+        Target::Launcher => shb_core::launcher::detect()
+            .map(|p| p.dir.display().to_string())
+            .unwrap_or_default(),
+        _ => String::new(),
     }
 }
 
@@ -278,7 +310,7 @@ struct App {
     emu: String,
     /// The folder last used for each target (emulator, recompiled game, Rekarina): switching between them must not
     /// throw the path of the one you leave away.
-    paths: [String; 3],
+    paths: [String; 4],
     settings: Settings,
     profile: String,
     ui_lang: Lang,
@@ -327,21 +359,31 @@ impl App {
         let target = match state.target.as_str() {
             "recomp" => Target::Recomp,
             "rekarina" => Target::Rekarina,
+            "longshot" => Target::Launcher,
             _ => Target::Emulator,
         };
         let remembered = match target {
             Target::Emulator => state.emu.clone(),
             Target::Recomp => state.recomp.clone(),
             Target::Rekarina => state.rekarina.clone(),
+            Target::Launcher => state.longshot.clone(),
         };
         let emu = match std::env::var("SHB_EMU") {
             Ok(from_env) if !from_env.is_empty() => from_env,
+            _ if remembered.is_empty() => default_folder(target),
             _ => remembered,
         };
+        let (e, r, k, l) = (
+            state.emu.clone(),
+            state.recomp.clone(),
+            state.rekarina.clone(),
+            state.longshot.clone(),
+        );
         let paths = match target {
-            Target::Emulator => [emu.clone(), state.recomp.clone(), state.rekarina.clone()],
-            Target::Recomp => [state.emu.clone(), emu.clone(), state.rekarina.clone()],
-            Target::Rekarina => [state.emu.clone(), state.recomp.clone(), emu.clone()],
+            Target::Emulator => [emu.clone(), r, k, l],
+            Target::Recomp => [e, emu.clone(), k, l],
+            Target::Rekarina => [e, r, emu.clone(), l],
+            Target::Launcher => [e, r, k, emu.clone()],
         };
         // The window speaks the system language when it is one of ours, like the Python app.
         let ui_lang = shb_core::settings::Lang::parse(&state.lang).unwrap_or_else(system_lang);
@@ -529,6 +571,40 @@ impl App {
             return;
         }
 
+        // A Longshot launcher profile: the mod is a folder in the profile's mods, and the launcher builds it in.
+        if self.target == Target::Launcher {
+            match shb_core::launcher::find(&path) {
+                Some(profile) => {
+                    let installed = shb_core::launcher::is_installed(&profile);
+                    self.status = Some(
+                        tr(
+                            self.ui_lang,
+                            if installed {
+                                "state_installed"
+                            } else {
+                                "state_not_installed"
+                            },
+                        )
+                        .to_string(),
+                    );
+                    self.say(fill(self.t("launcher_found"), &[("a", &profile.name)]));
+                    self.say(fill(
+                        self.t("mods_found"),
+                        &[("a", &profile.mods().display().to_string())],
+                    ));
+                    if let Some(exe) = shb_core::launcher::launcher_exe() {
+                        self.say(format!("{}: {}", tr(self.ui_lang, "launch"), exe.display()));
+                    }
+                }
+                None => {
+                    let missing = tr(self.ui_lang, "launcher_missing");
+                    self.status = Some(missing.to_string());
+                    self.say(format!("{} {}", missing, path.display()));
+                }
+            }
+            return;
+        }
+
         // A recompiled game keeps its mods where its recompiler looks for them — `<game>/mods/<name>/romfs` — and not
         // in the emulator's `user/load/<title>`; the module in its exefs is what says the mod is there.
         if self.target == Target::Recomp {
@@ -637,6 +713,12 @@ impl App {
                 return;
             }
         };
+        // A Longshot profile whose launcher is not where its installer puts it (a portable one): nothing to open.
+        if self.target == Target::Launcher && !exe.is_file() {
+            self.failed = false;
+            self.status = Some(self.t("launcher_no_exe").to_string());
+            return;
+        }
         match shb_core::find::launch(&exe) {
             Ok(()) => {
                 self.failed = false;
@@ -663,11 +745,13 @@ impl App {
             emu: self.paths[0].clone(),
             recomp: self.paths[1].clone(),
             rekarina: self.paths[2].clone(),
+            longshot: self.paths[3].clone(),
             builder: self.builder.clone(),
             target: match self.target {
                 Target::Emulator => "emulator",
                 Target::Recomp => "recomp",
                 Target::Rekarina => "rekarina",
+                Target::Launcher => "longshot",
             }
             .to_string(),
             profile: self.profile.clone(),
@@ -739,6 +823,9 @@ impl App {
         self.paths[self.target.slot()] = self.emu.clone();
         self.target = target;
         self.emu = self.paths[target.slot()].clone();
+        if self.emu.trim().is_empty() {
+            self.emu = default_folder(target);
+        }
         self.refresh_emulator();
         self.remember();
     }
@@ -927,6 +1014,8 @@ impl App {
         match self.target {
             // An emulator takes the mod as files: nothing to compile.
             Target::Emulator => self.install_emulator(),
+            // A Longshot launcher profile takes the same files in its mods: the launcher compiles them in.
+            Target::Launcher => self.install_launcher(),
             // A recompiled game or a Rekarina install: the mod files *and* the build, which is what "install" means
             // there (the settings-only path is its own button).
             _ => self.start_mode(shb_core::rebuild::Mode::Install),
@@ -967,12 +1056,49 @@ impl App {
         }
     }
 
+    fn install_launcher(&mut self) {
+        let Some(payload) = self.payload.clone() else {
+            self.failed = true;
+            self.notes = vec![self.t("e_no_payload").to_string()];
+            return;
+        };
+        if self.emu.trim().is_empty() {
+            self.failed = true;
+            self.notes = vec![self.t("launcher_missing").to_string()];
+            return;
+        }
+        let req = InstallRequest::new(
+            PathBuf::from(self.emu.trim()),
+            self.settings.clone(),
+            payload,
+        );
+        match shb_core::launcher::install(&req) {
+            Ok(result) => {
+                let mut notes = vec![self.t("launcher_next").to_string()];
+                notes.extend(result.notes);
+                self.notes = notes.clone();
+                let line = format!("{} {}", self.t("installed"), result.target.display());
+                self.say(line.clone());
+                self.refresh_emulator();
+                self.conclude(true, line, notes);
+            }
+            Err(err) => {
+                let why = format!("error: {err}");
+                self.notes = vec![why.clone()];
+                let failed = self.t("install_failed").to_string();
+                self.conclude(false, failed, vec![why]);
+            }
+        }
+    }
+
     fn uninstall(&mut self) {
         if self.emu.trim().is_empty() {
             return;
         }
         let emu = PathBuf::from(self.emu.trim());
-        let result = if self.target == Target::Rekarina
+        let result = if self.target == Target::Launcher {
+            shb_core::launcher::uninstall(&emu)
+        } else if self.target == Target::Rekarina
             && let Some(found) = shb_core::rekarina::find(&emu)
         {
             shb_core::rekarina::uninstall(&found)
@@ -1656,7 +1782,7 @@ impl App {
                 // the mod, copy the settings without compiling, or do both from scratch.
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
-                    if self.target == Target::Emulator {
+                    if matches!(self.target, Target::Emulator | Target::Launcher) {
                         if theme::primary_button_enabled(ui, tr(lang, "install"), ready).clicked() {
                             self.install();
                         }

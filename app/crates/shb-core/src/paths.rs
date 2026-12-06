@@ -134,6 +134,7 @@ mod tests {
 
 /// What the window remembers about where things are: the folders of the three targets, the builder, the profile and
 /// the language. The Python app keeps them in its own settings file (`emu`, `recomp`, `rekarina`, `recomp_builder`,
+/// `longshot` (this port's: the Longshot launcher profile),
 /// `target`, `profile`, `lang`), so this port does the same: the same file, the same keys, and a user keeps their
 /// folders when they switch between the two.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -141,6 +142,8 @@ pub struct UiState {
     pub emu: String,
     pub recomp: String,
     pub rekarina: String,
+    /// The Longshot launcher profile (this port's own key: the Python app has no such target).
+    pub longshot: String,
     pub builder: String,
     pub target: String,
     pub profile: String,
@@ -183,6 +186,7 @@ pub fn load_ui_state() -> UiState {
         emu: text_of("emu"),
         recomp: text_of("recomp"),
         rekarina: text_of("rekarina"),
+        longshot: text_of("longshot"),
         builder: text_of("recomp_builder"),
         target: text_of("target"),
         profile: text_of("profile"),
@@ -216,6 +220,7 @@ pub fn save_ui_state(state: &UiState) -> crate::Result<()> {
         ("emu", &state.emu),
         ("recomp", &state.recomp),
         ("rekarina", &state.rekarina),
+        ("longshot", &state.longshot),
         ("recomp_builder", &state.builder),
         ("target", &state.target),
         ("profile", &state.profile),

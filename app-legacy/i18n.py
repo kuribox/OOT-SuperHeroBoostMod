@@ -1326,9 +1326,9 @@ _BM = {
 _RECOMP = {
     "en": dict(
         target="Install into",
-        install_desc="Choose an emulator folder, a Hookshot/Longshot game folder or a Rekarina install, then install the mod there.",
+        install_desc="Choose an emulator folder, a Longshot launcher profile, a Hookshot / ReLink / older Longshot game folder or a Rekarina install, then install the mod there.",
         target_emu="Emulator (lichii / Fritchii)",
-        target_recomp="Hookshot / Longshot / ReLink (recompiled game)",
+        target_recomp="Hookshot / ReLink / older Longshot (recompiled game folder)",
         target_rekarina="Rekarina (static recompilation)",
         rekarina_hint="Pick the game folder Rekarina made: the one with Rekarina.exe, rekarina.ini and exefs/main. The app finds setup/<version> beside it.",
         rekarina_found="Rekarina game folder: {a}",
@@ -1381,9 +1381,9 @@ _RECOMP = {
     ),
     "es": dict(
         target="Instalar en",
-        install_desc="Elige una carpeta de emulador, la del juego Hookshot/Longshot o una instalación de Rekarina e instala el mod ahí.",
+        install_desc="Elige una carpeta de emulador, un perfil del launcher de Longshot, la carpeta del juego Hookshot / ReLink / Longshot antiguo o una instalación de Rekarina e instala el mod ahí.",
         target_emu="Emulador (lichii / Fritchii)",
-        target_recomp="Hookshot / Longshot / ReLink (juego recompilado)",
+        target_recomp="Hookshot / ReLink / Longshot antiguo (carpeta del juego recompilado)",
         target_rekarina="Rekarina (recompilación estática)",
         rekarina_hint="Elige la carpeta del juego que creó Rekarina: la que tiene Rekarina.exe, rekarina.ini y exefs/main. La app busca setup/<versión> al lado.",
         rekarina_found="Carpeta del juego Rekarina: {a}",
@@ -1436,9 +1436,9 @@ _RECOMP = {
     ),
     "pt": dict(
         target="Instalar em",
-        install_desc="Escolha uma pasta de emulador, a do jogo Hookshot/Longshot ou uma instalação da Rekarina e instale o mod nela.",
+        install_desc="Escolha uma pasta de emulador, um perfil do launcher do Longshot, a pasta do jogo Hookshot / ReLink / Longshot antigo ou uma instalação da Rekarina e instale o mod nela.",
         target_emu="Emulador (lichii / Fritchii)",
-        target_recomp="Hookshot / Longshot / ReLink (jogo recompilado)",
+        target_recomp="Hookshot / ReLink / Longshot antigo (pasta do jogo recompilado)",
         target_rekarina="Rekarina (recompilação estática)",
         rekarina_hint="Escolha a pasta do jogo criada pela Rekarina: a que tem Rekarina.exe, rekarina.ini e exefs/main. A app procura setup/<versão> ao lado.",
         rekarina_found="Pasta do jogo Rekarina: {a}",
@@ -1491,9 +1491,9 @@ _RECOMP = {
     ),
     "fr": dict(
         target="Installer dans",
-        install_desc="Choisissez un dossier d'émulateur, celui du jeu Hookshot/Longshot ou une installation de Rekarina, puis installez le mod dedans.",
+        install_desc="Choisissez un dossier d'émulateur, un profil du lanceur Longshot, le dossier du jeu Hookshot / ReLink / ancien Longshot ou une installation de Rekarina, puis installez le mod dedans.",
         target_emu="Émulateur (lichii / Fritchii)",
-        target_recomp="Hookshot / Longshot / ReLink (jeu recompilé)",
+        target_recomp="Hookshot / ReLink / ancien Longshot (dossier du jeu recompilé)",
         target_rekarina="Rekarina (recompilation statique)",
         rekarina_hint="Choisissez le dossier du jeu créé par Rekarina : celui avec Rekarina.exe, rekarina.ini et exefs/main. L'app cherche setup/<version> à côté.",
         rekarina_found="Dossier du jeu Rekarina : {a}",
@@ -1546,9 +1546,9 @@ _RECOMP = {
     ),
     "de": dict(
         target="Installieren in",
-        install_desc="Wähle einen Emulator-Ordner, den Hookshot/Longshot-Spielordner oder eine Rekarina-Installation und installiere den Mod dort.",
+        install_desc="Wähle einen Emulator-Ordner, ein Profil des Longshot-Launchers, den Spielordner von Hookshot / ReLink / älterem Longshot oder eine Rekarina-Installation und installiere den Mod dort.",
         target_emu="Emulator (lichii / Fritchii)",
-        target_recomp="Hookshot / Longshot / ReLink (rekompiliertes Spiel)",
+        target_recomp="Hookshot / ReLink / älteres Longshot (Ordner des rekompilierten Spiels)",
         target_rekarina="Rekarina (statische Rekompilierung)",
         rekarina_hint="Wähle den Spielordner von Rekarina: den mit Rekarina.exe, rekarina.ini und exefs/main. Die App findet setup/<Version> daneben.",
         rekarina_found="Rekarina-Spielordner: {a}",
@@ -1601,9 +1601,9 @@ _RECOMP = {
     ),
     "it": dict(
         target="Installa in",
-        install_desc="Scegli una cartella dell'emulatore, quella del gioco Hookshot/Longshot o un'installazione di Rekarina e installa il mod lì.",
+        install_desc="Scegli una cartella dell'emulatore, un profilo del launcher di Longshot, la cartella del gioco Hookshot / ReLink / Longshot vecchio o un'installazione di Rekarina e installa il mod lì.",
         target_emu="Emulatore (lichii / Fritchii)",
-        target_recomp="Hookshot / Longshot / ReLink (gioco ricompilato)",
+        target_recomp="Hookshot / ReLink / Longshot vecchio (cartella del gioco ricompilato)",
         target_rekarina="Rekarina (ricompilazione statica)",
         rekarina_hint="Scegli la cartella del gioco creata da Rekarina: quella con Rekarina.exe, rekarina.ini ed exefs/main. L'app cerca setup/<versione> accanto.",
         rekarina_found="Cartella del gioco Rekarina: {a}",
@@ -1986,6 +1986,61 @@ _LAUNCH = {
                e_launch_recomp="Nessun launcher o gioco trovato in {a}. Scegli la cartella del gioco."),
 }
 for _lang, _txt in _LAUNCH.items():
+    T[_lang].update(_txt)
+
+# The Longshot launcher (v2 and the nightlies): the mod goes into a profile's mods and the launcher builds it in. Only the
+# Rust window offers this target; the texts live here so both apps keep one table.
+_LONGSHOT = {
+    "en": dict(
+        target_launcher="Longshot launcher (new, nightly)",
+        launcher_hint="Pick the Longshot launcher profile: its folder with profile.json (profiles/<name> in the launcher's data folder), or the data folder itself (the app takes its default profile). The mod goes into the profile's mods and the launcher builds it in.",
+        launcher_missing="Not a Longshot launcher profile (no profile.json, and no data folder with profiles)",
+        launcher_found="Longshot profile: {a}",
+        launcher_next="Next, in the Longshot launcher: open Mods, switch zz-Super-Hero-Boost on and accept its code, then Play: the launcher builds it into the game. It needs a Longshot nightly from 2026-12-06 or later. After changing settings here, install again and accept it again.",
+        launcher_no_exe="The Longshot launcher is not where its installer puts it: open it yourself.",
+    ),
+    "es": dict(
+        target_launcher="Launcher de Longshot (nuevo, nightly)",
+        launcher_hint="Elige el perfil del launcher de Longshot: su carpeta con profile.json (profiles/<nombre> en la carpeta de datos del launcher), o la carpeta de datos (la app usa su perfil por defecto). El mod va a los mods del perfil y el launcher lo compila en el juego.",
+        launcher_missing="No es un perfil del launcher de Longshot (no tiene profile.json ni es una carpeta de datos con perfiles)",
+        launcher_found="Perfil de Longshot: {a}",
+        launcher_next="Después, en el launcher de Longshot: abre Mods, activa zz-Super-Hero-Boost y acepta su código, y pulsa Jugar: el launcher lo compila en el juego. Necesita un nightly de Longshot del 2026-12-06 o posterior. Si cambias los ajustes aquí, vuelve a instalar y a aceptarlo.",
+        launcher_no_exe="El launcher de Longshot no está donde lo pone su instalador: ábrelo tú.",
+    ),
+    "pt": dict(
+        target_launcher="Launcher do Longshot (novo, nightly)",
+        launcher_hint="Escolhe o perfil do launcher do Longshot: a pasta com profile.json (profiles/<nome> na pasta de dados do launcher), ou a pasta de dados (a app usa o perfil predefinido). O mod vai para os mods do perfil e o launcher compila-o no jogo.",
+        launcher_missing="Não é um perfil do launcher do Longshot (sem profile.json, nem uma pasta de dados com perfis)",
+        launcher_found="Perfil do Longshot: {a}",
+        launcher_next="Depois, no launcher do Longshot: abre Mods, ativa zz-Super-Hero-Boost e aceita o código, e carrega em Jogar: o launcher compila-o no jogo. Precisa de um nightly do Longshot de 2026-12-06 ou posterior. Se mudares as definições aqui, instala de novo e aceita-o de novo.",
+        launcher_no_exe="O launcher do Longshot não está onde o instalador o põe: abre-o tu.",
+    ),
+    "fr": dict(
+        target_launcher="Lanceur Longshot (nouveau, nightly)",
+        launcher_hint="Choisissez le profil du lanceur Longshot : son dossier avec profile.json (profiles/<nom> dans le dossier de données du lanceur), ou le dossier de données (l'app prend son profil par défaut). Le mod va dans les mods du profil et le lanceur le compile dans le jeu.",
+        launcher_missing="Ce n'est pas un profil du lanceur Longshot (pas de profile.json, ni un dossier de données avec des profils)",
+        launcher_found="Profil Longshot : {a}",
+        launcher_next="Ensuite, dans le lanceur Longshot : ouvrez Mods, activez zz-Super-Hero-Boost et acceptez son code, puis Jouer : le lanceur le compile dans le jeu. Il faut un nightly de Longshot du 2026-12-06 ou plus récent. Après avoir changé les réglages ici, réinstallez et acceptez-le de nouveau.",
+        launcher_no_exe="Le lanceur Longshot n'est pas là où son installateur le met : ouvrez-le vous-même.",
+    ),
+    "de": dict(
+        target_launcher="Longshot-Launcher (neu, Nightly)",
+        launcher_hint="Wähle das Profil des Longshot-Launchers: seinen Ordner mit profile.json (profiles/<Name> im Datenordner des Launchers) oder den Datenordner selbst (die App nimmt dessen Standardprofil). Der Mod kommt in die Mods des Profils, und der Launcher baut ihn ins Spiel ein.",
+        launcher_missing="Kein Profil des Longshot-Launchers (keine profile.json und kein Datenordner mit Profilen)",
+        launcher_found="Longshot-Profil: {a}",
+        launcher_next="Danach im Longshot-Launcher: Mods öffnen, zz-Super-Hero-Boost einschalten und seinen Code annehmen, dann Spielen: Der Launcher baut ihn ins Spiel ein. Dafür braucht es eine Longshot-Nightly vom 2026-12-06 oder neuer. Nach geänderten Einstellungen hier erneut installieren und erneut annehmen.",
+        launcher_no_exe="Der Longshot-Launcher liegt nicht dort, wo sein Installer ihn ablegt: Öffne ihn selbst.",
+    ),
+    "it": dict(
+        target_launcher="Launcher di Longshot (nuovo, nightly)",
+        launcher_hint="Scegli il profilo del launcher di Longshot: la sua cartella con profile.json (profiles/<nome> nella cartella dati del launcher), oppure la cartella dati (l'app usa il profilo predefinito). Il mod va nei mod del profilo e il launcher lo compila nel gioco.",
+        launcher_missing="Non è un profilo del launcher di Longshot (niente profile.json, né una cartella dati con profili)",
+        launcher_found="Profilo di Longshot: {a}",
+        launcher_next="Poi, nel launcher di Longshot: apri Mod, attiva zz-Super-Hero-Boost e accetta il suo codice, quindi Gioca: il launcher lo compila nel gioco. Serve un nightly di Longshot del 2026-12-06 o successivo. Dopo aver cambiato le impostazioni qui, reinstalla e accettalo di nuovo.",
+        launcher_no_exe="Il launcher di Longshot non è dove lo mette il suo installer: aprilo tu.",
+    ),
+}
+for _lang, _txt in _LONGSHOT.items():
     T[_lang].update(_txt)
 
 
