@@ -10,6 +10,7 @@
 //! - [`config`]: the `ShbConfig` block, written field by field at documented offsets
 //! - [`presets`]: the game profiles
 //! - [`install`]: the install / uninstall of the mod folder
+//! - [`launcher`]: a Longshot launcher profile's mods (the launcher builds the code in)
 //! - [`ips`], [`find`], [`paths`]: the small parts around it
 
 pub mod config;
@@ -21,6 +22,7 @@ pub mod game;
 pub mod gamecube;
 pub mod install;
 pub mod ips;
+pub mod launcher;
 pub mod layouts;
 pub mod paths;
 pub mod presets;

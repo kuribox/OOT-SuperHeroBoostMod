@@ -8,6 +8,31 @@ Windows); the prepared guest image lives in `image.bin`, next to it. The app tel
 
 That changes how a code mod is installed.
 
+## The new Longshot launcher (v2 and the nightlies)
+
+The Longshot launcher that replaced the side-by-side game folder (issue #21) keeps no exefs and no `mods/` folder beside
+the game any more. The player's `.nup` stays where it is, the launcher builds each version into
+`<data>/versions/<instance>/builds/<build>/`, and the mods a game plays with are the **profile's**:
+`<data>/profiles/<id>/mods/` (the launcher's [paths guide](https://git.magicbean.dev/MagicBeanDev/LongshotLauncher/src/branch/main/docs/paths.md)).
+`<data>` is the folder `dataFolder` names in the launcher's `launcher-settings.json` (`%LOCALAPPDATA%\LongshotLauncher\`
+on Windows, `~/.local/share/longshot/launcher/` on Linux), else `%LOCALAPPDATA%\Longshot\data` or
+`~/.local/share/longshot`; a portable install keeps it in `Longshot/data` beside its program.
+
+Longshot reads a mod there in the emulators' layout, code included: from its nightly of 2026-12-06 on (Longshot pull
+request [3300](https://git.magicbean.dev/MagicBeanDev/Longshot/pulls/3300)) it loads a mod's `exefs/subsdk9` where the
+console loads it, so the module and the IPS work unchanged. So the app's **Longshot launcher** target
+(`shb_core::launcher`, `SHB-OcarinaTweaks install --longshot <profile or data folder>`) is the emulator install into the
+profile's `mods/zz-Super-Hero-Boost`, with nothing to compile here and no builder to find. Then, in the launcher:
+**Mods**, switch `zz-Super-Hero-Boost` on and accept its code (it is asked again whenever the module changes, so after
+new settings too), and **Play**: the launcher builds it into the game. A build of Longshot older than that nightly leaves
+the module out.
+
+The GameCube diagram's atlas is the one option it cannot make there: it patches the game's own UI archive, and the
+launcher keeps the game packed in the `.nup`. It is skipped with a note, as on an emulator.
+
+The sections below are the older, side-by-side game folder (`bin/longshot.exe`, `.longshot_exefs`), which the
+**Hookshot / ReLink / older Longshot** target still installs into.
+
 ## Why an `exefs` mod does not work
 
 The official mod layout is the emulator one:
